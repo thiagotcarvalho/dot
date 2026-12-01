@@ -10,6 +10,13 @@ An agent sometimes writes text that other people read as the user's words. The u
 
 ## The Rules
 
+### Claims
+
+- **Claim only what is confirmed.** Each claim must come from the user or from a source that the draft cites, such as code, data, or a document.
+- **Keep the claim within its source.** Do not turn a note in a source into a broader claim. For example, "no reviewer checked these test results" is not "nobody reviewed the work".
+- **Ask before the go.** Mark each claim that has no confirmation and no source. Ask the user about it before you ask for the go.
+- **Correct a false claim in place.** When a posted text holds a false claim, propose the corrected text. After the go, edit the post. Do not add a second post.
+
 ### Replies
 
 - **Reply in the thread when GitHub allows it.** An inline review comment has a thread. Put the reply in that thread.
@@ -58,10 +65,11 @@ Check the draft before you ask for the go:
 5. Each time is in ET, unless another time zone is necessary.
 6. The review state follows the comments: Request Changes for any comment that is not a nit, and Approve for nits only.
 7. For a review, GitHub does not mark the PR as Draft.
+8. Each claim comes from the user or from a source that the draft cites.
 
 ## Why
 
-The user wanted this rule because a reply to a re-review had no quote and no tag, on 2026-11-19. The review comment shape and the SHA links date from 2026-10-30. The user wanted the review-state and Draft rules after an agent posted the wrong review states and reviewed a Draft PR, on 2026-11-25.
+The user wanted this rule because a reply to a re-review had no quote and no tag, on 2026-11-19. The review comment shape and the SHA links date from 2026-10-30. The user wanted the review-state and Draft rules after an agent posted the wrong review states and reviewed a Draft PR, on 2026-11-25. The user wanted the Claims rules after an agent posted a false claim about a review in a PR comment, on 2026-12-01.
 
 ## Related
 
