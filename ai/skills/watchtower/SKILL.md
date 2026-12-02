@@ -74,11 +74,11 @@ This is the table that the agent shows on a wake:
 
 The job output is one JSON object.
 
-- For `closed`, tell the user that the pull request is merged or closed. Do not start the poll again.
+- For `closed`, tell the user that the pull request is merged or closed. Do not start the poll again. Offer to remove the worktree `~/Developer/<repo>-wt-pr<number>` and the local branch that this skill created for the pull request. When no queue task records what this skill created, do not offer the removal. First show that the worktree has no uncommitted change and that each of its commits is on a remote branch. Remove them only after the user's go, with `git worktree remove` without `--force` and `git branch -d`.
 - For `error`, show the detail to the user. Start the poll again only when the user says so.
 - For `feedback`, do the steps below.
 
-1. Create or update the worktree `~/Developer/<repo>-wt-pr<number>` at the head of the pull request branch. Use `git -C`. Do not change the branch before the user's go.
+1. Create or update the worktree `~/Developer/<repo>-wt-pr<number>` at the head of the pull request branch. Use `git -C`. Do not change the branch before the user's go. Record in the queue task whether this skill created the worktree and the branch.
 2. For each item, give a verdict: valid, not valid, or a question. Cite the evidence as `file:line`, a test, or a command output.
 3. Draft each reply in the first person, per `write-on-the-users-behalf.md`:
    - For an inline comment (`review_comments`), reply in its thread.
