@@ -18,6 +18,9 @@ Standing rules for how agents interact with git in the user's repos. These overr
 6. **Bundle work into logical commits.** Split a change into the smallest self-contained units that each do one thing and leave the tree working. Sequence and present the work so each bundle maps to one commit with its own message, rather than one large commit at the end. This keeps history auditable (a reader follows the flow of work) and forces more intentional design, since you decide the units up front. See [state-the-problem](state-the-problem.md).
 7. **Don't narrate a PR in its comments.** One PR body describing the change is enough. Do not post a new comment after every commit; a reviewer reads the diff and the body, not a running commentary. If a later commit changes what the PR body claims, edit the body instead of appending. A comment is for something a reviewer genuinely cannot get from the diff — a decision taken mid-review, or an answer to a question they asked.
 8. **Name each new worktree `<repo>-wt-<topic>`.** The directory name holds the repo name, then `-wt-`, then a short topic, for example `<repo>-wt-some-new-feature` (user, 2026-10-27). This applies to each worktree that an agent creates, also through a harness tool or a skill. An existing worktree keeps its name.
+9. **Fix each review comment in its own commit.** The commits tell the story of how the PR was built, including its review. A reviewer's comment on committed code gets one new commit for its fix. This applies to a PR on GitHub and to a review of a local branch. Do not amend, squash, or fix up the fix into an earlier commit. Two comments that ask for the same change are one request, so one commit fixes both.
+   - In a stack, the commit goes in the PR that holds the code.
+   - A finding on uncommitted work, as in [review-before-commit](review-before-commit.md), is fixed before the first commit.
 
 ## How to Apply
 
@@ -27,7 +30,7 @@ Standing rules for how agents interact with git in the user's repos. These overr
 
 ## Why
 
-The user wanted this rule because an agent committed finished work without a request on 2026-07-14.
+The user wanted this rule because an agent committed finished work without a request on 2026-07-14. The user wanted rule 9 because the commits must tell the story of the PR's implementation, on 2026-12-02.
 
 ## Related
 

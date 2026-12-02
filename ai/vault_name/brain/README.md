@@ -53,7 +53,7 @@ Two boundaries hold at every step. Each outward action waits for an explicit go.
 | 6. Prove it | [prove-it-where-it-runs](rules/prove-it-where-it-runs.md) | A check proves only what it ran, on the host where it ran |
 | 6. Prove it | [review-before-commit](rules/review-before-commit.md) | Adversarial review by another agent gates every commit |
 | 6. Prove it | [pr-reviews-to-terminal](rules/pr-reviews-to-terminal.md) | Deliver reviews in chat, never as a saved file |
-| 7. Hand it off | [git-conventions](rules/git-conventions.md) | Never commit/push; no AI attribution; short subjects; `<repo>-wt-<topic>` worktrees |
+| 7. Hand it off | [git-conventions](rules/git-conventions.md) | Never commit/push; no AI attribution; short subjects; one commit for each review comment; `<repo>-wt-<topic>` worktrees |
 | 7. Hand it off | [pull-request-size](rules/pull-request-size.md) | One topic is one PR at any size, except when a story has more than 5 topics; each PR has a breaking or a non-breaking mark; a breaking PR needs a review by another person before the merge, and only the user decides to merge without one; a stack holds at most 5 PRs and prefers fewer, larger PRs; a short description in the template's sections |
 | 7. Hand it off | [write-on-the-users-behalf](rules/write-on-the-users-behalf.md) | Claim only what the user confirmed or a cited source shows, and correct a false post in place; reply in the thread, or quote and tag; a general comment only to clarify the PR; first person; times in ET; no review of a Draft PR; Request Changes for any comment that is not a nit, Approve for nits only |
 
