@@ -95,22 +95,40 @@ the scope of `review-names-and-comments`, so its branch default does not apply.
 
    Run the repo checks (formatter, type checker, tests) after the fixes.
 
-8. Capture one fix delta, and send it to every reviewer, also to a reviewer
-   that reported no finding, because a fix can add code that it must check. Use
-   the resume step of each skill, and the ponytail and security follow-ups
-   below. Repeat until no reviewer reports an open finding. A ponytail reply of
-   `This review found no code to cut.` has no open finding. A security reply of
-   `No high-confidence vulnerabilities identified.` with no `VERIFY-` item has
-   no open finding. When the fix delta is empty, the review ends. Send no
-   follow-up. Report each rejected finding with its reason, and each
-   `DECISION:` finding that waits for the user.
+8. Send at most 2 fix deltas to the reviewers. For each fix delta, do these
+   steps:
+   1. Capture the fix delta with the block below.
+   2. Send it to every reviewer, also to a reviewer that reported no finding,
+      because a fix can add code that it must check. Use only the follow-up
+      prompt and the `resume` command of each review skill, with
+      `--run "$WORK/<reviewer>"` from the table, and the ponytail and security
+      follow-ups below. Do not run the capture block or the repeat step of a
+      review skill. For a split diff, send delta 1 to a new adversarial
+      reviewer with `start`, as Large Changes step 4 of the adversarial skill
+      says. Use the run directory `$WORK/adversarial-fix`. Send delta 2 with
+      `resume --run "$WORK/adversarial-fix"`.
+   3. Verify each reply, and fix the findings that hold, as steps 6 and 7 say.
+
+   A ponytail reply of `This review found no code to cut.` has no open finding.
+   A security reply of `No high-confidence vulnerabilities identified.` with no
+   `VERIFY-` item has no open finding. A reviewer whose `resume` fails has
+   stopped. Name it in its report line. Do not start a replacement reviewer.
+
+   The review ends when no reviewer reports an open finding, or when the fix
+   delta is empty. The review also ends when the reviewers reply to the second
+   fix delta. After that reply, fix the findings that hold, and send no more
+   fix deltas. Report these fixes as not checked by a reviewer.
 
    ```bash
-   N=$((N + 1))
-   CAP="$(python3 "$RA" capture --repo "$REPO_ROOT" --out "$WORK/fix-$N.diff" --since "$REVIEWED")" || exit 1
-   eval "$CAP"
-   [ -s "$WORK/fix-$N.diff" ] || echo "the fix delta is empty; the review ends" >&2
-   REVIEWED="$TREE"
+   if [ "${N:-0}" -ge 2 ]; then
+     echo "2 fix deltas were sent; the review ends" >&2
+   else
+     N=$((N + 1))
+     CAP="$(python3 "$RA" capture --repo "$REPO_ROOT" --out "$WORK/fix-$N.diff" --since "$REVIEWED")" || exit 1
+     eval "$CAP"
+     [ -s "$WORK/fix-$N.diff" ] || echo "the fix delta is empty; the review ends" >&2
+     REVIEWED="$TREE"
+   fi
    ```
 
    Before you send a follow-up, append one line to its prompt file for each
@@ -214,8 +232,10 @@ python3 "$RA" resume --run "$WORK/security" --prompt "$WORK/security-fix-$N.prom
    why. Copy the `The fixes can remove <N> lines.` sentence from the first
    ponytail reply, as the estimate before the fixes. When that reply found no
    cut, write that the reviewer found no code to cut.
-4. The fixes that you made, the check results, and each `DECISION:` finding
-   that waits for the user.
+4. The fixes that you made and the check results. List each `DECISION:`
+   finding that waits for the user. List each finding that is still open when
+   the review ends, ranked as in item 2. Name each fix that you made after the
+   reply to the second fix delta, because no reviewer checked it.
 5. One report line for each reviewer, from
    [reviewers.md](../review-common/reviewers.md).
 
