@@ -1,6 +1,6 @@
 ---
 name: complete-code-review
-description: Runs five reviews on one diff in parallel - adversarial-code-review, review-python-code (only when the diff changes a .py file), review-names-and-comments, a ponytail-review pass for over-engineering, and a security-review pass for exploitable vulnerabilities - and merges their findings into one triaged report. Each reviewer is a read-only Codex or Claude agent, headless by default; `--watch` runs each one in a split Herdr pane. Use when the user asks for a complete, full, or all-in-one code review, or for every review before commit.
+description: Runs five reviews on one diff in parallel - adversarial-code-review, review-python-code (only when the diff changes a .py file), review-names-and-comments, a ponytail-review pass for over-engineering, and a security-review pass for exploitable vulnerabilities - and merges their findings into one triaged report. Each reviewer is a read-only Codex or Claude agent, headless by default; `--watch` runs each one in a split Herdr pane. Use when the user asks for a complete, full, or all-in-one code review. Also use it when a change of more than 100 changed lines is ready to commit.
 ---
 
 # Complete Code Review
@@ -8,8 +8,8 @@ description: Runs five reviews on one diff in parallel - adversarial-code-review
 This skill runs five reviewers on one diff, and merges the results. Three are
 the standalone review skills. Load each of them and follow it, with the inputs
 from step 3. Each owns its own prompt, run, and fix delta. The fourth is a
-`ponytail-review` pass, which the [ponytail-baseline](../../vault_name/brain/rules/ponytail-baseline.md) rule requires for each
-code review. The fifth is a `security-review` pass, which looks for exploitable
+`ponytail-review` pass, which the [ponytail-baseline](../../vault_name/brain/rules/ponytail-baseline.md) rule requires in a
+complete review. The fifth is a `security-review` pass, which looks for exploitable
 vulnerabilities. `ponytail-review` and `security-review` have no runner of
 their own, so this skill starts them, as [Ponytail Reviewer](#ponytail-reviewer)
 and [Security Reviewer](#security-reviewer) say.
@@ -65,15 +65,9 @@ the scope of `review-names-and-comments`, so its branch default does not apply.
    says.
 
 4. Select the reviewers with [reviewers.md](../review-common/reviewers.md). Run
-   the budget check one time, and keep `CODEX_USED_BEFORE`.
-   1. Select the adversarial reviewer first, with the selection rules.
-   2. If that reviewer is codex, select all other reviewers as if
-      `CODEX_ROOM=no`, because only one codex reviewer runs at a time.
-   3. Otherwise, select the other reviewers with the selection rules, in this
-      order: `review-python-code`, `security-review`, `ponytail-review`,
-      `review-names-and-comments`.
-      Skip a reviewer that does not run. The first one that resolves to codex
-      keeps it. Select the rest as if `CODEX_ROOM=no`.
+   the budget check one time, and keep `CODEX_USED_BEFORE`. Select each
+   reviewer with the selection rules and the result of that one check. All
+   reviewers start together, so each of them can use codex.
 
 5. Start all reviewers before you collect one. Each `start` is its own
    background job. Do not wait for one reviewer before you start the next.
@@ -251,26 +245,26 @@ files, and `CODEX_ROOM=yes`.
 | Reviewer | Model | Reason |
 | --- | --- | --- |
 | `adversarial-code-review` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
-| `review-python-code` | Sonnet-5.5 (claude) | The adversarial reviewer already uses codex. |
-| `review-names-and-comments` | Sonnet-5.5 (claude) | The adversarial reviewer already uses codex. |
-| `ponytail-review` | Sonnet-5.5 (claude) | The adversarial reviewer already uses codex. |
-| `security-review` | Sonnet-5.5 (claude) | The adversarial reviewer already uses codex. |
+| `review-python-code` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
+| `review-names-and-comments` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
+| `ponytail-review` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
+| `security-review` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
 
 The five `start` commands run as five background jobs, at the same time:
 
 ```bash
 python3 "$RA" start --run "$WORK/adversarial" --kind codex --model gpt-6.1-sol \
   --cwd "$REPO_ROOT" --prompt "$WORK/prompt.md" --read "$WORK"
-python3 "$RA" start --run "$WORK/python" --kind claude --model claude-sonnet-5-5 \
+python3 "$RA" start --run "$WORK/python" --kind codex --model gpt-6.1-sol \
   --cwd "$REPO_ROOT" --prompt "$WORK/python-prompt.md" --read "$WORK" \
   --read "$HOME/.agents/skills/review-python-code" --read "$HOME/Developer/vault_name/brain/rules"
-python3 "$RA" start --run "$WORK/names" --kind claude --model claude-sonnet-5-5 \
+python3 "$RA" start --run "$WORK/names" --kind codex --model gpt-6.1-sol \
   --cwd "$REPO_ROOT" --prompt "$WORK/names-prompt.md" --read "$WORK" \
   --read "$HOME/.agents/skills/review-names-and-comments" --read "$HOME/Developer/vault_name/brain/rules"
-python3 "$RA" start --run "$WORK/ponytail" --kind claude --model claude-sonnet-5-5 \
+python3 "$RA" start --run "$WORK/ponytail" --kind codex --model gpt-6.1-sol \
   --cwd "$REPO_ROOT" --prompt "$WORK/ponytail-prompt.md" --read "$WORK" \
   --read "$HOME/.agents/skills/ponytail-review"
-python3 "$RA" start --run "$WORK/security" --kind claude --model claude-sonnet-5-5 \
+python3 "$RA" start --run "$WORK/security" --kind codex --model gpt-6.1-sol \
   --cwd "$REPO_ROOT" --prompt "$WORK/security-prompt.md" --read "$WORK" \
   --read "$HOME/.agents/skills/security-review"
 ```

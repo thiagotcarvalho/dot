@@ -51,7 +51,7 @@ Two boundaries hold at every step. Each outward action waits for an explicit go.
 | 5. Write it | [simplified-technical-english](rules/simplified-technical-english.md) | ASD-STE100 for all prose: short sentences, active voice, one meaning per word |
 | 5. Write it | [note-properties](rules/note-properties.md) | Every hand-authored brain/spine note carries a controlled YAML block |
 | 6. Prove it | [prove-it-where-it-runs](rules/prove-it-where-it-runs.md) | A check proves only what it ran, on the host where it ran |
-| 6. Prove it | [review-before-commit](rules/review-before-commit.md) | Adversarial review by another agent gates every commit |
+| 6. Prove it | [review-before-commit](rules/review-before-commit.md) | Adversarial review by another agent gates every commit; the complete review only for a change of more than 100 changed lines that is ready to commit |
 | 6. Prove it | [pr-reviews-to-terminal](rules/pr-reviews-to-terminal.md) | Deliver reviews in chat, never as a saved file |
 | 7. Hand it off | [git-conventions](rules/git-conventions.md) | Never commit/push; no AI attribution; short subjects; one commit for each review comment; CI tests the last commit, not each commit, and each push still needs a go; `<repo>-wt-<topic>` worktrees |
 | 7. Hand it off | [pull-request-size](rules/pull-request-size.md) | One topic is one PR at any size, except when a story has more than 5 topics; each PR has a breaking or a non-breaking mark; a breaking PR needs a review by another person before the merge, and only the user decides to merge without one; a stack holds at most 5 PRs and prefers fewer, larger PRs; a short description in the template's sections |

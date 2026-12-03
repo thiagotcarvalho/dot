@@ -134,8 +134,8 @@ Repository root: <REPO_ROOT>.
 ## Examples
 
 **Default: a headless review of the branch.** The user says "check the names
-and comments on this branch". A Claude model wrote the diff, and a codex
-reviewer already works for another review, so the reviewer is Sonnet-5.5.
+and comments on this branch". A Claude model wrote the diff, and
+`CODEX_ROOM=yes`, so the reviewer is GPT-6.1-Sol.
 
 ```bash
 RA="$HOME/.agents/skills/review-common/scripts/review_agent.py"
@@ -143,7 +143,8 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 WORK="$(mktemp -d -t names-review-XXXXXX)"; DIFF_FILE="$WORK/review.diff"
 CAP="$(python3 "$RA" capture --repo "$REPO_ROOT" --out "$DIFF_FILE" --base main)" || exit 1
 eval "$CAP"; REVIEWED="$TREE"
-KIND=claude MODEL=claude-sonnet-5-5
+eval "$(python3 "$RA" budget)"   # CODEX_ROOM=yes
+KIND=codex MODEL=gpt-6.1-sol
 # write $WORK/names-prompt.md, then, as a background job:
 python3 "$RA" start --run "$WORK/names" --kind "$KIND" --model "$MODEL" \
   --cwd "$REPO_ROOT" --prompt "$WORK/names-prompt.md" --read "$WORK" \

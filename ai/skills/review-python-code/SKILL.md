@@ -1,6 +1,6 @@
 ---
 name: review-python-code
-description: Reviews Python code against the house standard with a second, read-only coding agent, Codex or Claude. The reviewer checks type hints, async correctness, exception chaining, mutable defaults, and logging safety, applies a false-positive screen, and gives a Critical/Important/Minor verdict. It runs headless by default, and `--watch` runs it in a split Herdr pane. Use when reviewing .py files or a Python diff, or before handing Python work off for commit.
+description: Reviews Python code against the house standard with a second, read-only coding agent, Codex or Claude. The reviewer checks type hints, async correctness, exception chaining, mutable defaults, and logging safety, applies a false-positive screen, and gives a Critical/Important/Minor verdict. It runs headless by default, and `--watch` runs it in a split Herdr pane. Use when the user asks for a review of .py files or a Python diff. Before a commit, it runs inside complete-code-review for a change of more than 100 changed lines.
 ---
 
 # Review Python Code
@@ -123,8 +123,8 @@ Intent of the change: <INTENT>.
 ## Examples
 
 **Default: a headless review of the uncommitted Python work.** The user says
-"review my Python changes". A Claude model wrote the diff, `CODEX_ROOM=yes`, and
-no other codex reviewer works, so the reviewer is GPT-6.1-Sol.
+"review my Python changes". A Claude model wrote the diff, and `CODEX_ROOM=yes`,
+so the reviewer is GPT-6.1-Sol.
 
 ```bash
 RA="$HOME/.agents/skills/review-common/scripts/review_agent.py"

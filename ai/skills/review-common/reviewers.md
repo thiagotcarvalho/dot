@@ -42,9 +42,9 @@ eval "$(python3 "$RA" budget)"          # sets CODEX_USED and CODEX_ROOM
    matches, use GPT-6.1-Sol. The author is usually the agent that runs the
    skill. When omp reaches the Codex limit, it sends Codex work to Sonnet 5.5,
    so a Sonnet 5.5 subagent can also be the author.
-3. Run one codex reviewer at a time. Two parallel codex reviewers can fill the
-   window before a check runs. When a codex reviewer already works, select the
-   next reviewer as if `CODEX_ROOM=no`.
+3. Reviewers that start together share one budget check. When the check gives
+   `CODEX_ROOM=yes`, each of them can use codex. Run the check again before a
+   reviewer that starts later.
 4. Always pass `--model`. The local codex config sets `model = "gpt-6-astra"`,
    and that default does not select the reviewer. Set `KIND` and `MODEL` from
    the row, and quote them in every command.

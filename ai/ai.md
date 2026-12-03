@@ -133,11 +133,11 @@ All agents read the skills in `~/.agents/skills/`. Claude Code reads them throug
 
 [adversarial-code-review](skills/adversarial-code-review/SKILL.md)
 
-- A second agent reviews local changes, read-only. It runs headless by default. With `--watch`, it runs in a herdr pane. GPT-6.1 Sol is the default reviewer. When 60% or more of the Codex 5-hour window is used, the review moves to a Claude model, unless the user names a Codex model and confirms it.
+- A second agent reviews local changes, read-only. It runs headless by default. With `--watch`, it runs in a herdr pane. GPT-6.1 Sol is the default reviewer. When 60% or more of the Codex 5-hour window is used, the review moves to a Claude model, unless the user names a Codex model and confirms it. It is the only review for a diff of 100 changed lines or fewer.
 
 [complete-code-review](skills/complete-code-review/SKILL.md)
 
-- It runs adversarial-code-review, review-python-code, review-names-and-comments, a ponytail-review pass for over-engineering, and a security-review pass for exploitable vulnerabilities on one diff at the same time. It merges the findings into one report, with the ponytail cuts apart from the defects. Only one reviewer uses Codex at a time. It sends at most 2 fix deltas to the reviewers.
+- It runs adversarial-code-review, review-python-code, review-names-and-comments, a ponytail-review pass for over-engineering, and a security-review pass for exploitable vulnerabilities on one diff at the same time. It merges the findings into one report, with the ponytail cuts apart from the defects. When a Claude model wrote the diff and the Codex window has room, all reviewers use Codex. It sends at most 2 fix deltas to the reviewers. It runs when a change of more than 100 changed lines is ready to commit.
 - The security pass needs [security-review](https://github.com/getsentry/skills/tree/main/skills/security-review) from getsentry/skills, installed by the [skills-bring-methods](vault_name/brain/rules/skills-bring-methods.md) rule.
 
 [frankenstein](skills/frankenstein/SKILL.md)

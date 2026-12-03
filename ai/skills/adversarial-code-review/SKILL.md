@@ -1,6 +1,6 @@
 ---
 name: adversarial-code-review
-description: Runs an adversarial code review of local changes with a second, read-only coding agent, Codex or Claude. The reviewer runs headless by default, and `--watch` runs it in a split Herdr pane. The model is selectable by alias (GPT-6-Astra, GPT-6.1-Sol, Sonnet-5.5, Opus-5.5, Fable-5.1) or by model id. It reviews the working-tree diff by default, a branch range, or a diff file. Use when the user asks for an adversarial code review, a second-model review, or a red-team review of a diff before commit.
+description: Runs an adversarial code review of local changes with a second, read-only coding agent, Codex or Claude. The reviewer runs headless by default, and `--watch` runs it in a split Herdr pane. The model is selectable by alias (GPT-6-Astra, GPT-6.1-Sol, Sonnet-5.5, Opus-5.5, Fable-5.1) or by model id. It reviews the working-tree diff by default, a branch range, or a diff file. Use when the user asks for an adversarial code review, a second-model review, or a red-team review of a diff before commit. Use it alone for a diff of 100 changed lines or fewer. Also use it alone for a review before a change is ready to commit.
 ---
 
 # Adversarial Code Review
