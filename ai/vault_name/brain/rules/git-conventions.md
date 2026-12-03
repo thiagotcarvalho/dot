@@ -21,6 +21,9 @@ Standing rules for how agents interact with git in the user's repos. These overr
 9. **Fix each review comment in its own commit.** The commits tell the story of how the PR was built, including its review. A reviewer's comment on committed code gets one new commit for its fix. This applies to a PR on GitHub and to a review of a local branch. Do not amend, squash, or fix up the fix into an earlier commit. Two comments that ask for the same change are one request, so one commit fixes both.
    - In a stack, the commit goes in the PR that holds the code.
    - A finding on uncommitted work, as in [review-before-commit](review-before-commit.md), is fixed before the first commit.
+10. **Let CI test the end state.** The end state is the last commit of a pull request. Make the changes first. Do not wait for a CI run to finish before the next commit or the next push. Before you report the work as done, read the CI result of the last commit. When CI fails, find the cause. Then fix the cause. Do not weaken or skip the check.
+    - This rule covers only the wait for CI. The local checks and the review of [review-before-commit](review-before-commit.md) still come before each commit.
+    - Each commit and each push still need their own go, per [explicit-go-for-outward-actions](explicit-go-for-outward-actions.md).
 
 ## How to Apply
 
@@ -30,8 +33,8 @@ Standing rules for how agents interact with git in the user's repos. These overr
 
 ## Why
 
-The user wanted this rule because an agent committed finished work without a request on 2026-07-14. The user wanted rule 9 because the commits must tell the story of the PR's implementation, on 2026-12-02.
+The user wanted this rule because an agent committed finished work without a request on 2026-07-14. The user wanted rule 9 because the commits must tell the story of the PR's implementation, on 2026-12-02. The user wanted rule 10 because a CI run for each commit makes progress slow, on 2026-12-03.
 
 ## Related
 
-[state-the-problem](state-the-problem.md) · [explicit-go-for-outward-actions](explicit-go-for-outward-actions.md) · [review-before-commit](review-before-commit.md)
+[state-the-problem](state-the-problem.md) · [explicit-go-for-outward-actions](explicit-go-for-outward-actions.md) · [review-before-commit](review-before-commit.md) · [prove-it-where-it-runs](prove-it-where-it-runs.md) · [work-tracking](work-tracking.md)
