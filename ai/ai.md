@@ -159,9 +159,10 @@ All agents read the skills in `~/.agents/skills/`. Claude Code reads them throug
 
 [watchtower](skills/watchtower/SKILL.md)
 
-- "Watch PR 7" starts a watch on one pull request. A poll script waits with no model tokens. It wakes the agent for a new review or comment by another person, when the pull request closes, or after repeated read failures.
-- The agent checks each comment against the code, drafts the reply and the fix, and waits for a go before each post, commit, or push. It runs in the current session by default, and in a herdr pane with `--watch`. The watch agent uses GPT-6.1-Sol when the Codex window has room, and Sonnet-5.5 otherwise.
-- Before the first commit of a fix, the agent runs adversarial-code-review for 100 changed lines or fewer, and complete-code-review for more.
+- "Watch PR 7" starts a watch on any pull request, the user's own or another person's. A poll script waits with no model tokens. It wakes the agent for a new review or comment by another person, when the pull request closes, or after repeated read failures.
+- The agent checks each comment against the code and the goal of the pull request. With the ponytail skill, it answers each request with the smallest change that serves that goal. It can answer "valid, smaller fix" or "outside the pull request".
+- On the user's own pull request, it drafts the reply and the fix. On another person's pull request, it drafts the reply with the proposed change and does not touch the branch. It waits for a go before each post, commit, or push. It runs in the current session by default, and in a herdr pane with `--watch`. The watch agent uses GPT-6.1-Sol when the Codex window has room, and Sonnet-5.5 otherwise.
+- Before the first commit of a fix of 100 changed lines or fewer, the agent runs ponytail-review on its own diff, then adversarial-code-review. For a larger fix, it runs complete-code-review.
 - When the pull request closes, the agent offers to remove the worktree and the local branch that it created for the review. It removes them only after a go.
 
 ### Altered Skills
