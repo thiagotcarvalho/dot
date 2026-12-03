@@ -13,6 +13,14 @@ This skill watches one or more pull requests for feedback from other people. `sc
 
 The rules in `~/Developer/vault_name/brain/rules/` keep their authority over this skill. The rules that apply most are `explicit-go-for-outward-actions.md`, `review-before-commit.md`, `git-conventions.md`, `write-on-the-users-behalf.md`, and `work-tracking.md`.
 
+## Models
+
+Each agent that this skill starts uses one of the standard models of `complete-code-review`. If the user names a model, use it.
+
+- The watch agent of `--watch` uses GPT-6.1-Sol when the budget check in `~/.agents/skills/review-common/reviewers.md` gives `CODEX_ROOM=yes`. Otherwise, it uses Sonnet-5.5. Step 3 of [Start a Watch](#start-a-watch) sets the model.
+- A reviewer follows the selection rules of the same file. The watch agent writes the fix, so a GPT-6.1-Sol watch agent gets a Sonnet-5.5 reviewer.
+- Each other subagent uses the selection of the watch agent. Run the budget check, and set the model explicitly when you start the subagent.
+
 ## Examples
 
 Watch in the current session:
@@ -57,9 +65,10 @@ This is the table that the agent shows on a wake:
    1. Check that the session runs inside herdr: `test "${HERDR_ENV:-}" = 1`. If it does not, tell the user, and stop.
    2. Read the layout with `herdr pane layout --pane "$HERDR_PANE_ID"`. Split to the right when the pane width is at least twice its height. Otherwise split down.
    3. Run `herdr pane split --current --direction <right|down> --cwd <repo checkout> --no-focus`. Read the new pane ID from `.result.pane.pane_id`.
-   4. Run `herdr agent start watch-pr<number> --kind omp --pane <pane id>`.
-   5. Run `herdr agent prompt watch-pr<number> "Use the watchtower skill to watch <pull request URL>. You run in the watch pane."`.
-   6. Tell the user the pane ID and the agent name.
+   4. Run the budget check in `~/.agents/skills/review-common/reviewers.md`. When `CODEX_ROOM=yes`, set `MODEL=openai-codex/gpt-6.1-sol`. Otherwise, set `MODEL=anthropic/claude-sonnet-5-5`.
+   5. In the same bash call as step 4, run `herdr agent start watch-pr<number> --kind omp --pane <pane id> -- --model "$MODEL"`.
+   6. Run `herdr agent prompt watch-pr<number> "Use the watchtower skill to watch <pull request URL>. You run in the watch pane."`.
+   7. Tell the user the pane ID, the agent name, and the model.
 4. Read the pull request once: the title, the body, the head SHA, and the open review threads. This gives the context for the next wake.
 5. Start the poll as a background bash job with `async` and `timeout: 0`:
 
@@ -99,7 +108,7 @@ The job output is one JSON object.
 
 Each post, commit, and push needs its own explicit go. Agreement with a draft is not a go.
 
-1. Before the first commit of a fix, run the adversarial review of the worktree diff with the `adversarial-code-review` skill. Report each finding and its disposition.
+1. Before the first commit of a fix, review the worktree diff as rule 6 of `review-before-commit.md` says. For a fix of 100 changed lines or fewer, run `adversarial-code-review`. For a larger fix, run `complete-code-review`. Report each finding and its disposition.
 2. On a go to commit, commit in the worktree with a short subject and no body.
 3. On a go to push, push the branch.
 4. On a go to post a reply, post only the reply that the go names. Then read it back with `gh api`.
