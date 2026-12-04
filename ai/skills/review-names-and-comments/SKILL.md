@@ -1,6 +1,6 @@
 ---
 name: review-names-and-comments
-description: Reviews comments, docstrings, variable names, function and method names, class names, and test names against the user's rules, in any language, with a second, read-only coding agent, Codex or Claude. It runs headless by default, and `--watch` runs it in a split Herdr pane. Use when the user asks to review, check, or align names, comments, docstrings, or tests with the user's rules.
+description: Reviews comments, docstrings, variable names, function and method names, class names, and test names against the user's rules, in any language, with a second, read-only omp agent. It runs headless by default, and `--watch` runs it in a split Herdr pane. Use when the user asks to review, check, or align names, comments, docstrings, or tests with the user's rules.
 ---
 
 # Review Names and Comments
@@ -65,7 +65,7 @@ or changes, from the merge base with the default branch.
    user for it.
 
 3. Select the reviewer with [reviewers.md](../review-common/reviewers.md). Set
-   `KIND` and `MODEL`.
+   `MODEL`.
 
 4. Write the [prompt](#reviewer-prompt) to `$WORK/names-prompt.md`.
 
@@ -74,10 +74,8 @@ or changes, from the merge base with the default branch.
 
    ```bash
    RUN="$WORK/names"
-   python3 "$RA" start --run "$RUN" --kind "$KIND" --model "$MODEL" \
-     --cwd "$REPO_ROOT" --prompt "$WORK/names-prompt.md" --read "$WORK" \
-     --read "$HOME/.agents/skills/review-names-and-comments" \
-     --read "$HOME/Developer/vault_name/brain/rules"     # add --watch for --watch
+   python3 "$RA" start --run "$RUN" --model "$MODEL" \
+     --cwd "$REPO_ROOT" --prompt "$WORK/names-prompt.md"     # add --watch for --watch
    ```
 
 6. When the job ends, read `$RUN/reply-0.md`. For an exit code other than 0, see
@@ -144,11 +142,10 @@ WORK="$(mktemp -d -t names-review-XXXXXX)"; DIFF_FILE="$WORK/review.diff"
 CAP="$(python3 "$RA" capture --repo "$REPO_ROOT" --out "$DIFF_FILE" --base main)" || exit 1
 eval "$CAP"; REVIEWED="$TREE"
 eval "$(python3 "$RA" budget)"   # CODEX_ROOM=yes
-KIND=codex MODEL=gpt-6.1-sol
+MODEL=openai-codex/gpt-6.1-sol
 # write $WORK/names-prompt.md, then, as a background job:
-python3 "$RA" start --run "$WORK/names" --kind "$KIND" --model "$MODEL" \
-  --cwd "$REPO_ROOT" --prompt "$WORK/names-prompt.md" --read "$WORK" \
-  --read "$HOME/.agents/skills/review-names-and-comments" --read "$HOME/Developer/vault_name/brain/rules"
+python3 "$RA" start --run "$WORK/names" --model "$MODEL" \
+  --cwd "$REPO_ROOT" --prompt "$WORK/names-prompt.md"
 ```
 
 **Watch the reviewer, with named files.** The user says

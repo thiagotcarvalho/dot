@@ -1,0 +1,46 @@
+# omp config overlay for a reviewer session. The reviewed diff is untrusted, so the session
+# must not reach the network or read credentials, and it must run the model that was asked for.
+advisor:
+  enabled: false
+# "auto" sends each prompt to the judge model first. A model id with ":<level>" still sets its own level.
+defaultThinkingLevel: high
+retry:
+  modelFallback: false
+  usageAwareFallback: false
+toolInterceptor:
+  enabled: true
+  rules:
+    # read and grep fetch http(s) URLs and resolve pr://, issue://, and other internal URLs.
+    # A rule sees the arguments as JSON, and a path value can be a list (";", ",", or a space).
+    # So each rule scans the whole path value, escapes included. A grep pattern can still hold a URL.
+    # "://" counts anywhere. "www." counts only at the start of a list member, so /srv/www.example.com stays readable.
+    - tools: [read, grep, glob]
+      pattern: '"path":\s*"(?:(?:[^"\\]|\\.)*?://|(?:(?:[^"\\]|\\.)*?(?:[;,\s]|\\[nrt]))?www\.)'
+      flags: i
+      message: "A reviewer reads local files only. Do not read a URL."
+    # restrictedFolders misses a credential folder in a read path list, so this rule also refuses it.
+    # The names count only below a home folder, so a project .claude/ folder stays readable.
+    - tools: [read, grep, glob]
+      pattern: '"path":\s*"(?:[^"\\]|\\.)*?(?:~|\.\.|/Users/[^/\\"]+|/home/[^/\\"]+)(?:[/\\]+\.(?=[/\\]))*[/\\]+(?:\.ssh|\.aws|\.gnupg|\.config[/\\]+gh|\.omp|\.codex|\.claude|Library[/\\]+Keychains)(?![a-z0-9_-])'
+      flags: i
+      message: "A reviewer does not read credential folders."
+    # restrictedFolders checks only the first member of a read path list, and text anchors miss other
+    # spellings of a home path (/Users//name, ~/../name, dir/../../name). A reviewer reads one path per
+    # call, so read refuses a ";" or "," list, any "..", a double quote (read parses a quoted member),
+    # and a later space-separated member that starts like a path. A later relative member then stays
+    # below --cwd. "My Docs/a.md" stays readable.
+    - tools: [read]
+      pattern: '"path":\s*"(?:[^"\\]|\\.)*?(?:[;,]|\.\.|\\"|(?:\s|\\[nrt])\s*[/~.])'
+      flags: i
+      message: "Read one path in each call, with no list, no .., and no quote."
+tools:
+  # A refused read in print mode; a prompt to the user in a watched pane.
+  restrictedFolders:
+    - ~/.ssh
+    - ~/.aws
+    - ~/.gnupg
+    - ~/.config/gh
+    - ~/.omp
+    - ~/.codex
+    - ~/.claude
+    - ~/Library/Keychains

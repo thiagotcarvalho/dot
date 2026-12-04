@@ -15,7 +15,7 @@ Every change gets an adversarial code review before it is committed. The review 
    - Before you edit, copy the files to `~/.cache/<task-id>/review-base/`.
    - Diff the changed files against that copy. A new file has no copy, so diff it as a new file.
    - Run the review before you report the change as done.
-2. **The reviewer is not the author.** Use a separate agent, given the diff and the settled decisions it must not re-litigate. The default is a read-only Codex or Claude Code reviewer that runs headless, started by the `adversarial-code-review` skill. With `--watch`, the same reviewer runs in a `herdr` pane. A `reviewer` subagent also counts. An agent reviewing its own work grades its own homework.
+2. **The reviewer is not the author.** Use a separate agent, given the diff and the settled decisions it must not re-litigate. The default is a read-only omp reviewer that runs headless, started by the `adversarial-code-review` skill. omp selects its model. With `--watch`, the same reviewer runs in a `herdr` pane. A `reviewer` subagent also counts. An agent reviewing its own work grades its own homework.
 3. **Verify every finding before acting on it.** Reproduce it. A finding that cannot be reproduced is reported as unverified, not fixed on faith. A finding that is wrong is rejected with evidence, not accepted to be agreeable. See the `receiving-code-review` skill.
 4. **Fix what the review finds, then re-run the gate.** The repo's own checks (formatter, type checker, tests) pass after the fixes, not before them.
 5. **Say what the review said.** The commit hand-off names the findings, their severity, and their disposition. "Reviewed, clean" is only acceptable when a reviewer actually ran and actually found nothing.

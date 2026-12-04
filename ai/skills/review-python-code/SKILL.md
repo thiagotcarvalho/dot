@@ -1,6 +1,6 @@
 ---
 name: review-python-code
-description: Reviews Python code against the house standard with a second, read-only coding agent, Codex or Claude. The reviewer checks type hints, async correctness, exception chaining, mutable defaults, and logging safety, applies a false-positive screen, and gives a Critical/Important/Minor verdict. It runs headless by default, and `--watch` runs it in a split Herdr pane. Use when the user asks for a review of .py files or a Python diff. Before a commit, it runs inside complete-code-review for a change of more than 100 changed lines.
+description: Reviews Python code against the house standard with a second, read-only omp agent. The reviewer checks type hints, async correctness, exception chaining, mutable defaults, and logging safety, applies a false-positive screen, and gives a Critical/Important/Minor verdict. It runs headless by default, and `--watch` runs it in a split Herdr pane. Use when the user asks for a review of .py files or a Python diff. Before a commit, it runs inside complete-code-review for a change of more than 100 changed lines.
 ---
 
 # Review Python Code
@@ -61,7 +61,7 @@ With no paths and no diff, the scope is the working-tree diff from `HEAD`.
    For a diff of fixes, ask the user for it.
 
 3. Select the reviewer with [reviewers.md](../review-common/reviewers.md). Set
-   `KIND` and `MODEL`.
+   `MODEL`.
 
 4. Write the [prompt](#reviewer-prompt) to `$WORK/python-prompt.md`.
 
@@ -70,10 +70,8 @@ With no paths and no diff, the scope is the working-tree diff from `HEAD`.
 
    ```bash
    RUN="$WORK/python"
-   python3 "$RA" start --run "$RUN" --kind "$KIND" --model "$MODEL" \
-     --cwd "$REPO_ROOT" --prompt "$WORK/python-prompt.md" --read "$WORK" \
-     --read "$HOME/.agents/skills/review-python-code" \
-     --read "$HOME/Developer/vault_name/brain/rules"     # add --watch for --watch
+   python3 "$RA" start --run "$RUN" --model "$MODEL" \
+     --cwd "$REPO_ROOT" --prompt "$WORK/python-prompt.md"     # add --watch for --watch
    ```
 
 6. When the job ends, read `$RUN/reply-0.md`. For an exit code other than 0, see
@@ -133,11 +131,10 @@ WORK="$(mktemp -d -t py-review-XXXXXX)"; DIFF_FILE="$WORK/review.diff"
 CAP="$(python3 "$RA" capture --repo "$REPO_ROOT" --out "$DIFF_FILE")" || exit 1
 eval "$CAP"; REVIEWED="$TREE"
 eval "$(python3 "$RA" budget)"; CODEX_USED_BEFORE="$CODEX_USED"
-KIND=codex MODEL=gpt-6.1-sol
+MODEL=openai-codex/gpt-6.1-sol
 # write $WORK/python-prompt.md, then, as a background job:
-python3 "$RA" start --run "$WORK/python" --kind "$KIND" --model "$MODEL" \
-  --cwd "$REPO_ROOT" --prompt "$WORK/python-prompt.md" --read "$WORK" \
-  --read "$HOME/.agents/skills/review-python-code" --read "$HOME/Developer/vault_name/brain/rules"
+python3 "$RA" start --run "$WORK/python" --model "$MODEL" \
+  --cwd "$REPO_ROOT" --prompt "$WORK/python-prompt.md"
 ```
 
 **Watch the reviewer, with named files.** The user says "review-python-code

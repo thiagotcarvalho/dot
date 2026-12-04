@@ -1,6 +1,6 @@
 ---
 name: complete-code-review
-description: Runs five reviews on one diff in parallel - adversarial-code-review, review-python-code (only when the diff changes a .py file), review-names-and-comments, a ponytail-review pass for over-engineering, and a security-review pass for exploitable vulnerabilities - and merges their findings into one triaged report. Each reviewer is a read-only Codex or Claude agent, headless by default; `--watch` runs each one in a split Herdr pane. Use when the user asks for a complete, full, or all-in-one code review. Also use it when a change of more than 100 changed lines is ready to commit.
+description: Runs five reviews on one diff in parallel - adversarial-code-review, review-python-code (only when the diff changes a .py file), review-names-and-comments, a ponytail-review pass for over-engineering, and a security-review pass for exploitable vulnerabilities - and merges their findings into one triaged report. Each reviewer is a read-only omp agent, headless by default; `--watch` runs each one in a split Herdr pane. Use when the user asks for a complete, full, or all-in-one code review. Also use it when a change of more than 100 changed lines is ready to commit.
 ---
 
 # Complete Code Review
@@ -67,7 +67,7 @@ the scope of `review-names-and-comments`, so its branch default does not apply.
 4. Select the reviewers with [reviewers.md](../review-common/reviewers.md). Run
    the budget check one time, and keep `CODEX_USED_BEFORE`. Select each
    reviewer with the selection rules and the result of that one check. All
-   reviewers start together, so each of them can use codex.
+   reviewers start together, so each of them can use a Codex model.
 
 5. Start all reviewers before you collect one. Each `start` is its own
    background job. Do not wait for one reviewer before you start the next.
@@ -156,9 +156,8 @@ the line in the diff.
 Start it as a background job:
 
 ```bash
-python3 "$RA" start --run "$WORK/ponytail" --kind "$KIND" --model "$MODEL" \
-  --cwd "$REPO_ROOT" --prompt "$WORK/ponytail-prompt.md" --read "$WORK" \
-  --read "$HOME/.agents/skills/ponytail-review"     # add --watch for --watch
+python3 "$RA" start --run "$WORK/ponytail" --model "$MODEL" \
+  --cwd "$REPO_ROOT" --prompt "$WORK/ponytail-prompt.md"     # add --watch for --watch
 ```
 
 Send a fix delta to it as a background job:
@@ -197,9 +196,8 @@ the line in the diff.
 Start it as a background job:
 
 ```bash
-python3 "$RA" start --run "$WORK/security" --kind "$KIND" --model "$MODEL" \
-  --cwd "$REPO_ROOT" --prompt "$WORK/security-prompt.md" --read "$WORK" \
-  --read "$HOME/.agents/skills/security-review"     # add --watch for --watch
+python3 "$RA" start --run "$WORK/security" --model "$MODEL" \
+  --cwd "$REPO_ROOT" --prompt "$WORK/security-prompt.md"     # add --watch for --watch
 ```
 
 Send a fix delta to it as a background job:
@@ -244,33 +242,25 @@ files, and `CODEX_ROOM=yes`.
 
 | Reviewer | Model | Reason |
 | --- | --- | --- |
-| `adversarial-code-review` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
-| `review-python-code` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
-| `review-names-and-comments` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
-| `ponytail-review` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
-| `security-review` | GPT-6.1-Sol (codex) | The default, and the Codex window has room. |
+| `adversarial-code-review` | GPT-6.1-Sol | The default, and the Codex window has room. |
+| `review-python-code` | GPT-6.1-Sol | The default, and the Codex window has room. |
+| `review-names-and-comments` | GPT-6.1-Sol | The default, and the Codex window has room. |
+| `ponytail-review` | GPT-6.1-Sol | The default, and the Codex window has room. |
+| `security-review` | GPT-6.1-Sol | The default, and the Codex window has room. |
 
 The five `start` commands run as five background jobs, at the same time:
 
 ```bash
-python3 "$RA" start --run "$WORK/adversarial" --kind codex --model gpt-6.1-sol \
-  --cwd "$REPO_ROOT" --prompt "$WORK/prompt.md" --read "$WORK"
-python3 "$RA" start --run "$WORK/python" --kind codex --model gpt-6.1-sol \
-  --cwd "$REPO_ROOT" --prompt "$WORK/python-prompt.md" --read "$WORK" \
-  --read "$HOME/.agents/skills/review-python-code" --read "$HOME/Developer/vault_name/brain/rules"
-python3 "$RA" start --run "$WORK/names" --kind codex --model gpt-6.1-sol \
-  --cwd "$REPO_ROOT" --prompt "$WORK/names-prompt.md" --read "$WORK" \
-  --read "$HOME/.agents/skills/review-names-and-comments" --read "$HOME/Developer/vault_name/brain/rules"
-python3 "$RA" start --run "$WORK/ponytail" --kind codex --model gpt-6.1-sol \
-  --cwd "$REPO_ROOT" --prompt "$WORK/ponytail-prompt.md" --read "$WORK" \
-  --read "$HOME/.agents/skills/ponytail-review"
-python3 "$RA" start --run "$WORK/security" --kind codex --model gpt-6.1-sol \
-  --cwd "$REPO_ROOT" --prompt "$WORK/security-prompt.md" --read "$WORK" \
-  --read "$HOME/.agents/skills/security-review"
+MODEL=openai-codex/gpt-6.1-sol
+python3 "$RA" start --run "$WORK/adversarial" --model "$MODEL" --cwd "$REPO_ROOT" --prompt "$WORK/prompt.md"
+python3 "$RA" start --run "$WORK/python" --model "$MODEL" --cwd "$REPO_ROOT" --prompt "$WORK/python-prompt.md"
+python3 "$RA" start --run "$WORK/names" --model "$MODEL" --cwd "$REPO_ROOT" --prompt "$WORK/names-prompt.md"
+python3 "$RA" start --run "$WORK/ponytail" --model "$MODEL" --cwd "$REPO_ROOT" --prompt "$WORK/ponytail-prompt.md"
+python3 "$RA" start --run "$WORK/security" --model "$MODEL" --cwd "$REPO_ROOT" --prompt "$WORK/security-prompt.md"
 ```
 
 **No Codex room.** `CODEX_ROOM=no`, and Sonnet 5.5 wrote the diff. All five
-reviewers are Opus-5.5 (claude).
+reviewers are Opus-5.5.
 
 **Watch the reviewers.** The user says "complete-code-review --watch". Add
 `--watch` to each `start`. Five panes open beside the author pane.

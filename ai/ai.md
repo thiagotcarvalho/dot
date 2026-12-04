@@ -133,7 +133,7 @@ All agents read the skills in `~/.agents/skills/`. Claude Code reads them throug
 
 [adversarial-code-review](skills/adversarial-code-review/SKILL.md)
 
-- A second agent reviews local changes, read-only. It runs headless by default. With `--watch`, it runs in a herdr pane. GPT-6.1 Sol is the default reviewer. When 60% or more of the Codex 5-hour window is used, the review moves to a Claude model, unless the user names a Codex model and confirms it. It is the only review for a diff of 100 changed lines or fewer.
+- A second agent reviews local changes, read-only. The reviewer is an omp session with only the read, grep, and glob tools, and omp selects its model. It runs headless by default. With `--watch`, it runs in a herdr pane. GPT-6.1 Sol is the default reviewer. When 60% or more of the Codex 5-hour window is used, the review moves to a Claude model, unless the user names a Codex model and confirms it. It is the only review for a diff of 100 changed lines or fewer.
 
 [complete-code-review](skills/complete-code-review/SKILL.md)
 
@@ -150,7 +150,7 @@ All agents read the skills in `~/.agents/skills/`. Claude Code reads them throug
 
 [review-common](skills/review-common/README.md)
 
-- This folder is not a skill. It holds the parts that the three review skills share: the reviewer selection, and [review_agent.py](skills/review-common/scripts/review_agent.py), which starts a headless or watched reviewer.
+- This folder is not a skill. It holds the parts that the three review skills share: the reviewer selection, [review_agent.py](skills/review-common/scripts/review_agent.py), which starts a headless or watched omp reviewer, and [reviewer.yml](skills/review-common/scripts/reviewer.yml), the omp config overlay of a reviewer. The overlay refuses URLs and reads in credential folders, turns off the model fallback and the advisor, and sets the thinking level.
 - A watched reviewer pane opens to the right on a landscape monitor and below on a portrait monitor. [split-direction.js](skills/review-common/scripts/split-direction.js) finds the monitor of the Ghostty window that runs herdr. It needs the macOS Automation permission for Ghostty and System Events, and the Accessibility permission.
 
 [review-names-and-comments](skills/review-names-and-comments/SKILL.md)

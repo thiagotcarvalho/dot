@@ -18,7 +18,7 @@ This rule covers each skill that the user authors in `~/.agents/skills/`. [skill
   - Link the folder into `~/.claude/skills/` with a relative link, so that a relative path from a linked skill finds it.
   - Copy the folder together with each skill that uses it.
   - Remove the folder and its link only when no skill uses it.
-- **A skill starts its agents headless.** An agent that a skill starts runs headless by default. A `--watch` option runs it in a `herdr` pane, so that the user can watch it. Both modes give the same result.
+- **A skill starts its agents in omp, headless.** An agent that a skill starts is an omp session, never a Codex or Claude Code session. omp selects its model. The agent runs headless by default. A `--watch` option runs it in a `herdr` pane, so that the user can watch it. Both modes give the same result.
 - **Each skill gives core examples.** It shows the default call, each main option, and the shape of the output. An agent that reads only the examples can run the skill.
 
 ## How to Apply

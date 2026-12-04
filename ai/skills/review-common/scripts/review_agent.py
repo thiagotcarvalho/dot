@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Run a read-only code reviewer for the review skills.
 
-The reviewer is Codex or Claude. It runs headless by default. With --watch it
-runs in a split Herdr pane, so the user can watch it. Each turn blocks until
-the reviewer replies, and writes the reply to a file in the run directory.
+The reviewer is an omp session with only the read, grep, and glob tools. omp
+selects the model. The reviewer runs headless by default. With --watch it runs
+in a split Herdr pane, so the user can watch it. Each turn blocks until the
+reviewer replies, and writes the reply to a file in the run directory.
 
 Commands:
   budget   Print CODEX_USED and CODEX_ROOM for the Codex 5-hour window.
@@ -13,7 +14,7 @@ Commands:
   close    Close the Herdr pane of a watched reviewer.
 
 Exit codes: 0 reply written, 1 usage or setup error, 2 reviewer failed or gone,
-3 timeout or blocked reviewer, 4 Codex updated itself at a watched launch.
+3 timeout.
 """
 
 from __future__ import annotations
@@ -27,29 +28,32 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 CODEX_LIMIT = 0.60
 DEFAULT_TIMEOUT_SECONDS = 1800
 SHELL_READY_ATTEMPTS = 10
-TRUST_QUIET_SECONDS = 3
-TRUST_TIMEOUT_SECONDS = 30
-HERDR_WAIT_SLICE_MS = 240_000
-PROMPT_START_TIMEOUT_MS = 10_000
-LATE_START_SECONDS = 10
+PROMPT_START_SECONDS = 10
+# omp waits up to retry.maxDelayMs (300 s) before it retries a failed request.
+ERROR_SETTLE_SECONDS = 330
 STOP_GRACE_SECONDS = 10
-WATCH_READ_LINES = 1000
-TRUST_SESSION_ONLY_TEXT = "Your answer holds for this session"
 POINTER_START = "You are a read-only code reviewer"
-CLAUDE_READ_ONLY_FLAGS = [
-    "--tools", "Read,Grep,Glob",
-    "--strict-mcp-config",
-    "--disable-slash-commands",
-    "--permission-mode", "dontAsk",
-]
-CODEX_UPDATER_MARKERS = ("Downloading Codex CLI", "Installing standalone package")
 POINTER_PATH_PATTERN = re.compile(r"[A-Za-z0-9/._-]+")
+
+
+def reviewer_flags(state: RunState) -> list[str]:
+    """Return the omp flags that make the session a read-only reviewer.
+
+    --no-tools leaves out MCP servers, extensions, and memory. The overlay limits
+    the session further; the README lists how. The session lives in the run
+    directory, out of the user's history.
+    """
+    return ["--model", state.data["model"], "--session-id", state.data["session"],
+            "--session-dir", str(state.run_dir / "session"),
+            "--no-tools", "--tools", "read,grep,glob", "--no-title",
+            "--config", str(SCRIPTS_DIR / "reviewer.yml")]
 
 
 class ReviewError(Exception):
@@ -160,59 +164,67 @@ class RunState:
         return self.run_dir / f"reply-{turn}.md"
 
 
-def reviewer_env() -> dict[str, str]:
-    """Drop the HERDR_* variables, so a headless reviewer never reports to the author pane."""
-    return {key: value for key, value in os.environ.items() if not key.startswith("HERDR_")}
-
-
 def run_headless_turn(state: RunState, prompt: Path, timeout: int) -> str:
-    data = state.data
-    turn = data.get("turns", 0)
-    reply_path = state.next_reply_path()
-    stdout_path = state.run_dir / f"output-{turn}.{'jsonl' if data['kind'] == 'codex' else 'json'}"
+    turn = state.data.get("turns", 0)
+    stdout_path = state.run_dir / f"output-{turn}.txt"
     stderr_path = state.run_dir / f"stderr-{turn}.log"
-    session = data.get("session")
-    if data["kind"] == "codex":
-        if session:
-            cmd = ["codex", "exec", "resume", session, "--model", data["model"],
-                   "-c", 'sandbox_mode="read-only"']
-        else:
-            cmd = ["codex", "exec", "--model", data["model"], "--sandbox", "read-only", "-C", data["cwd"]]
-        cmd += ["--skip-git-repo-check", "--json", "-o", str(reply_path), "-"]
-    else:
-        cmd = ["claude", "-p", "--model", data["model"], *CLAUDE_READ_ONLY_FLAGS, "--output-format", "json"]
-        for read_dir in data["reads"]:
-            cmd += ["--add-dir", read_dir]
-        if session:
-            cmd += ["--resume", session]
-
+    turn_start = len(session_messages(state))
+    cmd = ["omp", "-p", *reviewer_flags(state)]
     with open(prompt, "rb") as stdin, open(stdout_path, "wb") as stdout, open(stderr_path, "wb") as stderr:
-        process = subprocess.Popen(cmd, cwd=data["cwd"], env=reviewer_env(), stdin=stdin,
+        process = subprocess.Popen(cmd, cwd=state.data["cwd"], stdin=stdin,
                                    stdout=stdout, stderr=stderr, start_new_session=True)
         returncode = wait_for_reviewer(process, timeout, stderr_path)
     if returncode != 0:
         raise ReviewError(f"the reviewer exited with code {returncode}; see {stderr_path}", 2)
+    end = turn_end(session_messages(state)[turn_start:])
+    if end is None:
+        raise ReviewError(f"omp wrote no reply; see {stdout_path}", 2)
+    return reply_of(end, state)
 
-    if data["kind"] == "codex":
-        if not session:
-            data["session"] = codex_thread_id(stdout_path)
-        if not reply_path.exists():
-            raise ReviewError(f"codex wrote no reply; see {stdout_path}", 2)
-        reply = reply_path.read_text()
-    else:
+
+def session_messages(state: RunState) -> list[dict]:
+    """Return the messages of the reviewer session, in order.
+
+    omp appends to the file while a turn runs, so the last line can be incomplete.
+    It writes a new session to disk only after the first assistant message.
+    """
+    files = list((state.run_dir / "session").glob(f"*{state.data['session']}.jsonl"))
+    if not files:
+        return []
+    messages = []
+    # Bytes, so a read that ends inside a character fails in json.loads, not in the decode.
+    # Not splitlines(): JSON text can hold U+2028, and splitlines() splits a line there.
+    for line in files[0].read_bytes().split(b"\n"):
         try:
-            result = json.loads(stdout_path.read_text())
-        except ValueError as error:
-            raise ReviewError(f"the claude output is not JSON; see {stdout_path}", 2) from error
-        if not isinstance(result, dict):
-            raise ReviewError(f"the claude output is not a JSON object; see {stdout_path}", 2)
-        if result.get("is_error"):
-            raise ReviewError(f"claude reported an error; see {stdout_path}", 2)
-        data["session"] = result.get("session_id")
-        reply = result.get("result", "")
-        reply_path.write_text(reply)
-    if not data.get("session"):
-        print(f"review_agent: no session id in {stdout_path}; a follow-up cannot resume", file=sys.stderr)
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("type") == "message":
+            messages.append(entry["message"])
+    return messages
+
+
+def turn_end(messages: list[dict]) -> dict | None:
+    """Return the last message when it can end a turn: an assistant message that calls no tool."""
+    last = messages[-1] if messages else {}
+    if last.get("role") == "assistant" and last.get("stopReason") != "toolUse":
+        return last
+    return None
+
+
+def failed(message: dict | None) -> bool:
+    return message is not None and message.get("stopReason") in ("error", "aborted")
+
+
+def reply_of(message: dict, state: RunState) -> str:
+    if failed(message):
+        detail = message.get("errorMessage") or message["stopReason"]
+        raise ReviewError(f"omp ended the turn with an error: {detail}; see {state.run_dir / 'session'}", 2)
+    reply = "".join(part.get("text", "") for part in message["content"] if part.get("type") == "text")
+    if message.get("stopReason") != "stop" or not reply.strip():
+        raise ReviewError(f"the reply is cut or empty (stop reason {message.get('stopReason')}); "
+                          f"see {state.run_dir / 'session'}", 2)
+    state.data["model_used"] = f"{message.get('provider')}/{message.get('model')}"
     return reply
 
 
@@ -260,17 +272,6 @@ def stop_process_group(process: subprocess.Popen) -> None:
     process.wait()
 
 
-def codex_thread_id(events_path: Path) -> str | None:
-    for line in events_path.read_text().splitlines():
-        try:
-            event = json.loads(line)
-        except ValueError:
-            continue
-        if event.get("type") == "thread.started":
-            return event.get("thread_id")
-    return None
-
-
 def herdr(*args: str) -> subprocess.CompletedProcess[str]:
     return run(["herdr", *args])
 
@@ -309,65 +310,8 @@ def pane_exists(pane_id: str) -> bool:
     return herdr("pane", "get", pane_id).returncode == 0
 
 
-def agent_status(name: str) -> str | None:
-    result = herdr("agent", "get", name)
-    if result.returncode != 0:
-        return None
-    return json.loads(result.stdout)["result"]["agent"]["agent_status"]
-
-
-def trust_prompt_directory(pane: str) -> str | None:
-    """Return the directory in the Claude prompt "Adding a new directory:", or None.
-
-    A long path wraps on the screen, so the lines up to the next sentence join.
-    Claude can show a path below the home directory with "~". When the prompt
-    does not offer the one-session answer "Yes, add it", the return value is ""
-    so that no caller answers a prompt that it does not know.
-    """
-    lines = [line.strip() for line in herdr("pane", "read", pane, "--source", "visible").stdout.splitlines()]
-    if "Adding a new directory:" not in lines:
-        return None
-    yes_index = lines.index("Yes, add it") if "Yes, add it" in lines else -1
-    one_session_answer = (yes_index > 0 and lines[yes_index - 1].endswith("No, exit")
-                          and TRUST_SESSION_ONLY_TEXT in " ".join(lines))
-    if not one_session_answer:
-        print("review_agent: the Claude trust prompt changed; answer it in the pane yourself", file=sys.stderr)
-        return ""
-    parts = []
-    for line in lines[lines.index("Adding a new directory:") + 1:]:
-        if not line.startswith("/") and parts and " " in line:
-            break
-        parts.append(line)
-    return os.path.expanduser("".join(parts))
-
-
-def trust_owned_directories(data: dict) -> bool:
-    """Accept the Claude trust prompt for each --add-dir directory of this run, and no other.
-
-    An interactive Claude asks to trust each --add-dir directory that it has not
-    seen before. Herdr then reports the start as blocked. The next prompt can
-    show after a gap, and Herdr can report "idle" during that gap, so the check
-    ends only after the screen shows no prompt for TRUST_QUIET_SECONDS.
-    """
-    pane = data["pane"]
-    answered: set[str] = set()
-    quiet_since = None
-    deadline = time.monotonic() + TRUST_TIMEOUT_SECONDS
-    while time.monotonic() < deadline:
-        directory = trust_prompt_directory(pane)
-        if directory is None:
-            quiet_since = quiet_since or time.monotonic()
-            if time.monotonic() - quiet_since >= TRUST_QUIET_SECONDS:
-                return agent_status(data["name"]) == "idle"
-        else:
-            quiet_since = None
-            if directory not in data["reads"]:
-                return False
-            if directory not in answered:
-                herdr("pane", "send-keys", pane, "down", "enter")
-                answered.add(directory)
-        time.sleep(0.5)
-    return False
+def agent_exists(name: str) -> bool:
+    return herdr("agent", "get", name).returncode == 0
 
 
 def start_watched_reviewer(state: RunState) -> None:
@@ -382,44 +326,19 @@ def start_watched_reviewer(state: RunState) -> None:
     data["name"] = "reviewer-" + data["pane"].replace(":", "-").lower()
     state.save()
 
-    if data["kind"] == "codex":
-        extra = ["--sandbox", "read-only", "--ask-for-approval", "never", "--no-alt-screen", "--no-daemon"]
-    else:
-        extra = list(CLAUDE_READ_ONLY_FLAGS)
-        for read_dir in data["reads"]:
-            extra += ["--add-dir", read_dir]
     # A new pane needs a moment before its shell prompt is available.
     for _ in range(SHELL_READY_ATTEMPTS):
-        started = herdr("agent", "start", data["name"], "--kind", data["kind"], "--pane", data["pane"],
-                        "--", "--model", data["model"], *extra)
+        started = herdr("agent", "start", data["name"], "--kind", "omp", "--pane", data["pane"],
+                        "--", *reviewer_flags(state))
         if "agent_pane_busy" not in started.stderr + started.stdout:
             break
         time.sleep(1)
-    ready = started.returncode == 0 or (
-        data["kind"] == "claude"
-        and "agent_not_ready" in started.stderr + started.stdout
-        and trust_owned_directories(data)
-    )
-    if not ready:
+    if started.returncode != 0:
         if created_pane:
             herdr("pane", "close", data["pane"])
             data.pop("pane", None)
             state.save()
         raise ReviewError(f"herdr agent start failed: {(started.stderr or started.stdout).strip()}", 2)
-
-    # Codex can update itself at launch. The tracked process then exits, and the
-    # updater starts Codex again outside Herdr, maybe without the read-only flags.
-    time.sleep(5)
-    screen = herdr("pane", "read", data["pane"], "--source", "visible").stdout
-    if agent_status(data["name"]) is None or any(marker in screen for marker in CODEX_UPDATER_MARKERS):
-        raise ReviewError(
-            f"the tracked read-only reviewer is not running in pane {data['pane']}. Do not prompt it. "
-            "Wait until the updater finishes. Send ctrl+c two times with "
-            f"`herdr pane send-keys {data['pane']} ctrl+c`. Confirm the shell prompt with "
-            f"`herdr pane read {data['pane']} --source visible`. Then run the same start command again; "
-            "it reuses the pane.",
-            4,
-        )
 
 
 def pointer_line(prompt: Path) -> str:
@@ -436,65 +355,56 @@ def pointer_line(prompt: Path) -> str:
 
 
 def run_watched_turn(state: RunState, prompt: Path, timeout: int) -> str:
-    data = state.data
-    name = data["name"]
-    prompt_path = str(prompt.resolve())
-    pointer = pointer_line(prompt)
+    """Send the pointer line, and wait for the end of the turn in the session file.
 
-    def send() -> subprocess.CompletedProcess[str]:
-        return herdr("agent", "prompt", name, pointer, "--wait", "--until", "working",
-                     "--until", "blocked", "--timeout", str(PROMPT_START_TIMEOUT_MS))
-
-    def recent_screen(lines: int) -> str:
-        return herdr("agent", "read", name, "--source", "recent-unwrapped", "--lines", str(lines)).stdout
-
-    sent = send()
-    if sent.returncode != 0:
-        # A prompt sent during Codex MCP startup can be lost. Re-send once, only
-        # when the reviewer still exists and its screen does not show the prompt.
-        if agent_status(name) is None:
-            raise ReviewError("the reviewer is gone; start a new reviewer", 2)
-        if prompt_path not in recent_screen(60):
-            sent = send()
-    if sent.returncode != 0:
-        # A slow start can begin after the wait of the prompt command ends. The
-        # screen cannot prove that a turn ran, so a turn that ends before a poll
-        # sees "working" fails here; the caller inspects the pane.
-        deadline = time.monotonic() + LATE_START_SECONDS
-        while agent_status(name) not in ("working", "blocked"):
-            if time.monotonic() >= deadline:
-                raise ReviewError(
-                    f"no turn was seen: {(sent.stderr or sent.stdout).strip()}. "
-                    f"Read the pane with `herdr agent read {name} --source recent-unwrapped`.", 2)
-            time.sleep(1)
-
+    --no-tools loads no extension, so the Herdr state extension of omp does not
+    run, and Herdr cannot report when the turn ends. omp can retry a failed
+    request in the same turn, and it saves the answer only when the answer is
+    complete. So an error message ends the wait only when neither the session
+    nor the pane changes for ERROR_SETTLE_SECONDS.
+    """
+    name = state.data["name"]
+    send = ("agent", "prompt", name, pointer_line(prompt))
+    turn_start = len(session_messages(state))
+    herdr(*send)
+    resent = False
+    failure = (0, 0.0, "")  # message count, time, and pane text at the last change after an error
+    start_deadline = time.monotonic() + PROMPT_START_SECONDS
     deadline = time.monotonic() + timeout
     while True:
-        remaining_ms = int((deadline - time.monotonic()) * 1000)
-        if remaining_ms <= 0:
-            raise ReviewError(f"the reviewer gave no reply in {timeout} s; status {agent_status(name)}", 3)
-        waited = herdr("agent", "wait", name, "--until", "idle", "--until", "done", "--until", "blocked",
-                       "--timeout", str(min(remaining_ms, HERDR_WAIT_SLICE_MS)))
-        status = agent_status(name)
-        if status is None:
+        messages = session_messages(state)[turn_start:]
+        end = turn_end(messages)
+        if end is not None and not failed(end):
+            return reply_of(end, state)
+        screen = pane_text(name) if failed(end) else ""
+        if failed(end) and (failure[0], failure[2]) != (len(messages), screen):
+            failure = (len(messages), time.monotonic(), screen)
+        now = time.monotonic()
+        if failed(end) and (now - failure[1] >= ERROR_SETTLE_SECONDS or now >= deadline):
+            return reply_of(end, state)
+        if now >= deadline:
+            raise ReviewError(f"the reviewer gave no reply in {timeout} s; read it with `herdr agent read {name}`", 3)
+        if not agent_exists(name):
             raise ReviewError("the reviewer is gone; start a new reviewer", 2)
-        if status == "blocked":
-            raise ReviewError(f"the reviewer is blocked; inspect it with `herdr agent read {name}`", 3)
-        if waited.returncode == 0 and status in ("idle", "done"):
-            break
+        # A prompt sent while omp starts can be lost, so send it again one time. The
+        # session file can stay empty during a long first answer, so the pane decides.
+        lost = not messages and time.monotonic() >= start_deadline and not prompt_on_screen(name, prompt)
+        if lost and resent:
+            raise ReviewError(f"no turn was seen; read the pane with `herdr agent read {name}`", 2)
+        if lost:
+            herdr(*send)
+            resent = True
+            start_deadline = time.monotonic() + PROMPT_START_SECONDS
+        time.sleep(1)
 
-    # Keep only the text after the pointer line, so an earlier turn does not repeat.
-    # The search starts at the pointer text, so a reply that quotes the path stays whole.
-    screen = recent_screen(WATCH_READ_LINES)
-    pointer_at = screen.rfind(POINTER_START)
-    path_at = screen.find(prompt_path, pointer_at) if pointer_at != -1 else -1
-    if path_at == -1:
-        print("review_agent: the pointer line scrolled out of the read; the reply can be cut", file=sys.stderr)
-        reply = screen
-    else:
-        reply = screen[screen.find("\n", path_at) + 1:]
-    state.next_reply_path().write_text(reply)
-    return reply
+
+def pane_text(name: str) -> str:
+    return herdr("agent", "read", name, "--source", "recent-unwrapped", "--lines", "200").stdout
+
+
+def prompt_on_screen(name: str, prompt: Path) -> bool:
+    """Return True when the pane shows the prompt path. omp wraps long lines, so whitespace is ignored."""
+    return str(prompt.resolve()) in "".join(pane_text(name).split())
 
 
 def check_prompt(prompt: Path, watch: bool) -> None:
@@ -510,22 +420,29 @@ def run_turn(state: RunState, prompt: Path, timeout: int) -> None:
     else:
         reply = run_headless_turn(state, prompt, timeout)
     reply_path = state.next_reply_path()
+    reply_path.write_text(reply)
     state.data["turns"] = state.data.get("turns", 0) + 1
     state.save()
+    requested = state.data["model"].split(":")[0]
+    if state.data["model_used"] != requested:
+        print(f"review_agent: omp ran {state.data['model_used']}, not {requested}", file=sys.stderr)
+    print(f"MODEL={state.data['model_used']}")
     print(f"REPLY={reply_path}")
     print(reply)
 
 
 def cmd_start(args: argparse.Namespace) -> None:
     check_prompt(Path(args.prompt), args.watch)
+    # A relative path from the home folder or above it can reach a credential folder.
+    if Path.home().resolve().is_relative_to(Path(args.cwd).resolve()):
+        raise ReviewError("--cwd holds the home folder; give the repository root")
     run_dir = Path(args.run).resolve()
     run_dir.mkdir(parents=True, exist_ok=True)
     state = RunState(run_dir)
     if state.data.get("turns"):
         raise ReviewError(f"{run_dir} already has a reviewer; use resume")
-    reads = [str(run_dir)] + [str(Path(path).expanduser().resolve()) for path in args.read]
-    state.data.update(kind=args.kind, model=args.model, cwd=str(Path(args.cwd).resolve()),
-                      reads=reads, watch=args.watch)
+    state.data.update(model=args.model, cwd=str(Path(args.cwd).resolve()), watch=args.watch,
+                      session=str(uuid.uuid4()))
     state.save()
     if args.watch:
         start_watched_reviewer(state)
@@ -536,8 +453,8 @@ def cmd_resume(args: argparse.Namespace) -> None:
     state = RunState(Path(args.run).resolve())
     if not state.data.get("turns"):
         raise ReviewError(f"{args.run} has no reviewer; use start")
-    if not state.data["watch"] and not state.data.get("session"):
-        raise ReviewError(f"{args.run} has no session id; start a new reviewer", 2)
+    if "kind" in state.data or not state.data.get("session"):
+        raise ReviewError(f"{args.run} was started by an older runner; start a new reviewer", 2)
     check_prompt(Path(args.prompt), state.data["watch"])
     run_turn(state, Path(args.prompt), args.timeout)
 
@@ -573,12 +490,9 @@ def main() -> None:
 
     start = commands.add_parser("start")
     start.add_argument("--run", required=True)
-    start.add_argument("--kind", required=True, choices=["codex", "claude"])
-    start.add_argument("--model", required=True)
+    start.add_argument("--model", required=True, help="an omp model id, for example openai-codex/gpt-6.1-sol")
     start.add_argument("--cwd", required=True)
     start.add_argument("--prompt", required=True)
-    start.add_argument("--read", action="append", default=[],
-                       help="a directory outside --cwd that a claude reviewer must read")
     start.add_argument("--watch", action="store_true")
     start.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS)
     start.set_defaults(func=cmd_start)

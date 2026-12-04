@@ -1,6 +1,6 @@
 ---
 name: adversarial-code-review
-description: Runs an adversarial code review of local changes with a second, read-only coding agent, Codex or Claude. The reviewer runs headless by default, and `--watch` runs it in a split Herdr pane. The model is selectable by alias (GPT-6-Astra, GPT-6.1-Sol, Sonnet-5.5, Opus-5.5, Fable-5.1) or by model id. It reviews the working-tree diff by default, a branch range, or a diff file. Use when the user asks for an adversarial code review, a second-model review, or a red-team review of a diff before commit. Use it alone for a diff of 100 changed lines or fewer. Also use it alone for a review before a change is ready to commit.
+description: Runs an adversarial code review of local changes with a second, read-only omp agent. The reviewer runs headless by default, and `--watch` runs it in a split Herdr pane. The model is selectable by alias (GPT-6-Astra, GPT-6.1-Sol, Sonnet-5.5, Opus-5.5, Fable-5.1) or by model id. It reviews the working-tree diff by default, a branch range, or a diff file. Use when the user asks for an adversarial code review, a second-model review, or a red-team review of a diff before commit. Use it alone for a diff of 100 changed lines or fewer. Also use it alone for a review before a change is ready to commit.
 ---
 
 # Adversarial Code Review
@@ -58,7 +58,7 @@ Run the shell steps with `set -o pipefail`.
    [Large Changes](#large-changes).
 
 3. Select the reviewer with [reviewers.md](../review-common/reviewers.md). Run
-   the budget check first. Set `KIND` and `MODEL`.
+   the budget check first. Set `MODEL`.
 
 4. Write the prompt from the [template](#adversarial-prompt) to `$WORK/prompt.md`.
 
@@ -67,8 +67,8 @@ Run the shell steps with `set -o pipefail`.
 
    ```bash
    RUN="$WORK/adversarial"
-   python3 "$RA" start --run "$RUN" --kind "$KIND" --model "$MODEL" \
-     --cwd "$REPO_ROOT" --prompt "$WORK/prompt.md" --read "$WORK"   # add --watch for --watch
+   python3 "$RA" start --run "$RUN" --model "$MODEL" \
+     --cwd "$REPO_ROOT" --prompt "$WORK/prompt.md"   # add --watch for --watch
    ```
 
 6. Do other work while the reviewer works. When the job ends, read the reply.
@@ -125,7 +125,7 @@ Apply the [review-before-commit](../../vault_name/brain/rules/review-before-comm
    code 2, or when the fix delta has more changed lines than the first diff. A
    new reviewer has no earlier findings. Send it the full template prompt, with
    the diff from `$DIFF_FROM` to the new `TREE`. Run the budget check before a
-   new codex reviewer. For a diff that the user supplied, ask the user for the
+   new Codex reviewer. For a diff that the user supplied, ask the user for the
    diff of the fixes.
 5. Hand off only after the user asks for a commit.
 
@@ -170,14 +170,14 @@ WORK="$(mktemp -d -t adv-review-XXXXXX)"; DIFF_FILE="$WORK/review.diff"
 CAP="$(python3 "$RA" capture --repo "$REPO_ROOT" --out "$DIFF_FILE")" || exit 1
 eval "$CAP"; REVIEWED="$TREE"
 eval "$(python3 "$RA" budget)"; CODEX_USED_BEFORE="$CODEX_USED"     # CODEX_ROOM=yes
-KIND=codex MODEL=gpt-6.1-sol
+MODEL=openai-codex/gpt-6.1-sol
 # write $WORK/prompt.md from the template, then, as a background job:
-python3 "$RA" start --run "$WORK/adversarial" --kind "$KIND" --model "$MODEL" \
-  --cwd "$REPO_ROOT" --prompt "$WORK/prompt.md" --read "$WORK"
+python3 "$RA" start --run "$WORK/adversarial" --model "$MODEL" \
+  --cwd "$REPO_ROOT" --prompt "$WORK/prompt.md"
 ```
 
 **Watch the reviewer.** The user says "adversarial-code-review --watch --model
-Sonnet-5.5". Use the same steps with `KIND=claude MODEL=claude-sonnet-5-5`, and
+Sonnet-5.5". Use the same steps with `MODEL=anthropic/claude-sonnet-5-5`, and
 add `--watch` to `start`. The pane opens beside the author pane.
 
 **A branch range.** The user says "review this branch against main". Add
