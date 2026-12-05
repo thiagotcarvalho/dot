@@ -53,6 +53,10 @@ omp is the main coding agent. It uses Claude models and Codex models in differen
 
 - It gives the omp Advisor a process-only job. The Advisor reports ignored instructions, a wrong direction, a claim without proof, and broken rules. The adversarial-code-review skill reviews the diff.
 
+[restate-after-advisory.md](omp/rules/restate-after-advisory.md): `~/.omp/agent/rules/restate-after-advisory.md`
+
+- This always-apply rule tells the main agent what to do after an omp Advisor note. The agent gives its earlier reply again in full, with the fixes in place. The vault rule [restate-after-advisory](vault_name/brain/rules/restate-after-advisory.md) is the authoritative version.
+
 >Roles are subject to change.
 
 ### omp Plugins
