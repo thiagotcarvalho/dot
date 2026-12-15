@@ -1,6 +1,6 @@
 modelRoles:
   smol: openai-codex/gpt-6-luna:low
-  plan: anthropic/claude-opus-5-5:max
+  plan: anthropic/claude-fable-5-2:high
   slow: openai-codex/gpt-6.3-astra:max
   vision: anthropic/claude-sonnet-5-5:high
   designer: anthropic/claude-sonnet-5-5:high
@@ -36,6 +36,8 @@ retry:
   fallbackChains:
     anthropic/*:
       - openai-codex/gpt-6.2-sol
+    anthropic/claude-fable-5-2:
+      - anthropic/claude-opus-5-5:max
     openai-codex/*:
       - anthropic/claude-sonnet-5-5
     anthropic/claude-haiku-5-5:
