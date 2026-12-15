@@ -114,6 +114,7 @@ The vault has three parts. The [frankenstein](skills/frankenstein/SKILL.md) skil
 [brain](vault_name/brain/README.md)
 
 - The brain holds the rules and the memory index. Its README lists each rule.
+- The rule [frontend-design-sources](vault_name/brain/rules/frontend-design-sources.md) says that a repo's `DESIGN.md` wins over the `impeccable` skill. [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) is a reliable source of web platform practice. When `DESIGN.md` and Modern Web Guidance conflict, the agent shows the conflict and suggests a `DESIGN.md` edit.
 
 [spine](vault_name/spine/README.md)
 
