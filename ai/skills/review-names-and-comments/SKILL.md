@@ -1,6 +1,6 @@
 ---
 name: review-names-and-comments
-description: Reviews comments, docstrings, variable names, function and method names, class names, and test names against the user's rules, in any language, with a second, read-only omp agent. It runs headless by default, and `--watch` runs it in a split Herdr pane. Use when the user asks to review, check, or align names, comments, docstrings, or tests with the user's rules.
+description: Reviews comments, docstrings, variable names, function and method names, class names, and test names against the user's rules, in any language, with a second, read-only omp agent. It runs headless by default, and `--watch` runs it in a split Herdr pane. Use when the user asks to review, check, or align names, comments, docstrings, or tests with the user's rules. Also run it before every commit, on the uncommitted diff. Run it beside adversarial-code-review, inside complete-code-review, or alone.
 ---
 
 # Review Names and Comments
@@ -30,7 +30,13 @@ and watch mode.
 | `WORK` and `DIFF_FILE`, set by the caller | none | The skill uses this directory and this diff, and skips steps 1 and 2. |
 
 With no paths and no diff, the scope is the lines that the current branch adds
-or changes, from the merge base with the default branch.
+or changes, from the merge base with the default branch. Before a commit, the
+scope is the uncommitted diff instead:
+
+- In a git repo, use the commit block of step 2.
+- Outside a git repo, diff the changed files against a copy that you made
+  before the edit. Pass this diff with `--diff`. Give the context directory.
+- Inside `complete-code-review`, use the `WORK` and `DIFF_FILE` that it gives.
 
 ## Workflow
 
@@ -63,6 +69,16 @@ or changes, from the merge base with the default branch.
    For `--diff`, set `REPO_ROOT` to the context directory, and copy the file
    instead: `cp -- "<user-diff>" "$DIFF_FILE"`. For a diff of fixes, ask the
    user for it.
+
+   Before a commit, run this commit block in place of the block above. It
+   captures the uncommitted diff against `HEAD`. It needs no base.
+
+   ```bash
+   CAP="$(python3 "$RA" capture --repo "$REPO_ROOT" --out "$DIFF_FILE")" || exit 1
+   eval "$CAP"
+   REVIEWED="$TREE"; N=0
+   [ -s "$DIFF_FILE" ] || { echo "the diff is empty; nothing to review" >&2; rm -rf "$WORK"; exit 0; }
+   ```
 
 3. Select the reviewer with [reviewers.md](../review-common/reviewers.md). Set
    `MODEL`.

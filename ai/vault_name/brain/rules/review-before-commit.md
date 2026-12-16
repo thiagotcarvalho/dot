@@ -19,7 +19,14 @@ Every change gets an adversarial code review before it is committed. The review 
 3. **Verify every finding before acting on it.** Reproduce it. A finding that cannot be reproduced is reported as unverified, not fixed on faith. A finding that is wrong is rejected with evidence, not accepted to be agreeable. See the `receiving-code-review` skill.
 4. **Fix what the review finds, then re-run the gate.** The repo's own checks (formatter, type checker, tests) pass after the fixes, not before them.
 5. **Say what the review said.** The commit hand-off names the findings, their severity, and their disposition. "Reviewed, clean" is only acceptable when a reviewer actually ran and actually found nothing.
-6. **Match the review to the change.** A changed line is an added or a deleted line of the diff. Run `complete-code-review` one time, when a change of more than 100 changed lines is ready to commit. For each other review, run only `adversarial-code-review`. This covers a review before the change is ready, and the review of a diff of 100 changed lines or fewer. For such a review, this rule removes the `ponytail-review` pass of [ponytail-baseline](ponytail-baseline.md).
+6. **Match the review to the change.** A changed line is an added or a deleted line of the diff.
+   - Every commit gets a `review-names-and-comments` review. One review of the uncommitted diff covers every commit that you make from that diff. The fixes of its findings follow rule 7.
+   - A later change gets its own names and comments review. An example is a fix for a review comment on committed code.
+   - A change outside a git repo, as in rule 1, gets this review before you report the change as done.
+   - Run `complete-code-review` one time, when a change of more than 100 changed lines is ready to commit. It includes the names and comments review.
+   - When a change of 100 changed lines or fewer is ready to commit, run `adversarial-code-review` and `review-names-and-comments`. Start them together. Each one captures the same uncommitted diff.
+   - For a review before the change is ready, run only `adversarial-code-review`.
+   - For each review that is not a `complete-code-review`, this rule removes the `ponytail-review` pass of [ponytail-baseline](ponytail-baseline.md).
 7. **Re-review one time, after all fixes.** Each extra re-review costs a full reviewer session.
    - Fix every finding of the review first. Then send all the fixes to the same reviewer in one combined re-review.
    - Do not start a re-review after each fix.
@@ -47,7 +54,7 @@ Scope it: give the reviewer the diff, the intent behind it, and the list of deci
 
 ## Why
 
-The user wanted this rule because two review rounds each found a real defect that the author had missed on 2026-08-14. On 2026-11-18, the user extended it to changes outside a repo, after a separate review of the review-skill rework found a high defect in skill text. The user wanted rule 6 because reviews used about 40% of the Claude usage, on 2026-12-03. The user wanted rule 7 because one change took six re-review agents and most of a Codex 5-hour window, on 2026-12-16.
+The user wanted this rule because two review rounds each found a real defect that the author had missed on 2026-08-14. On 2026-11-18, the user extended it to changes outside a repo, after a separate review of the review-skill rework found a high defect in skill text. The user wanted rule 6 because reviews used about 40% of the Claude usage, on 2026-12-03. The user wanted rule 7 because one change took six re-review agents and most of a Codex 5-hour window, on 2026-12-16. On 2026-12-16, the user made the names and comments review mandatory for every commit.
 
 ## Related
 
