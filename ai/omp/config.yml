@@ -7,7 +7,7 @@ modelRoles:
   commit: "@smol"
   tiny: "@smol"
   advisor: openai-codex/gpt-6.1-sol:low
-  task: openai-codex/gpt-6.2-sol:xhigh
+  task: openai-codex/gpt-6.2-sol:high
   judge: anthropic/claude-haiku-5-5
 symbolPreset: nerd
 theme:
