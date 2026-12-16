@@ -107,10 +107,13 @@ Apply the [review-before-commit](../../vault_name/brain/rules/review-before-comm
    unverified. Reject a wrong finding with evidence.
 2. Fix what the review finds, or reject it with a reason.
 3. Run the repo checks (formatter, type checker, tests) again after the fixes.
-4. Send only the fix delta to the same reviewer. Repeat until the reviewer
-   finds no open problem. Append one line to the follow-up prompt for each
-   finding that you rejected, with the reason. A rejected finding is not open.
-   The reviewer reports it again only when it shows that the reason is wrong.
+4. Send only the fix delta to the same reviewer, one time, after all fixes.
+   This is the combined re-review. After its reply, fix a low finding or a prose
+   finding without another fix delta. Send one more fix delta only when the
+   reply holds a finding in code of medium severity or higher. Append one line to the
+   follow-up prompt for each finding that you rejected, with the reason. A
+   rejected finding is not open. The reviewer reports it again only when it
+   shows that the reason is wrong.
 
    ```bash
    N=$((N + 1))
@@ -124,7 +127,8 @@ Apply the [review-before-commit](../../vault_name/brain/rules/review-before-comm
    Start a new reviewer in a new run directory only when `resume` exits with
    code 2, or when the fix delta has more changed lines than the first diff. A
    new reviewer has no earlier findings. Send it the full template prompt, with
-   the diff from `$DIFF_FROM` to the new `TREE`. Run the budget check before a
+   the diff from `$DIFF_FROM` to the new `TREE`. A new reviewer that replaces
+   the reviewer of a fix delta counts as that fix delta. Run the budget check before a
    new Codex reviewer. For a diff that the user supplied, ask the user for the
    diff of the fixes.
 5. Hand off only after the user asks for a commit.

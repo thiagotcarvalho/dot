@@ -20,16 +20,34 @@ Every change gets an adversarial code review before it is committed. The review 
 4. **Fix what the review finds, then re-run the gate.** The repo's own checks (formatter, type checker, tests) pass after the fixes, not before them.
 5. **Say what the review said.** The commit hand-off names the findings, their severity, and their disposition. "Reviewed, clean" is only acceptable when a reviewer actually ran and actually found nothing.
 6. **Match the review to the change.** A changed line is an added or a deleted line of the diff. Run `complete-code-review` one time, when a change of more than 100 changed lines is ready to commit. For each other review, run only `adversarial-code-review`. This covers a review before the change is ready, and the review of a diff of 100 changed lines or fewer. For such a review, this rule removes the `ponytail-review` pass of [ponytail-baseline](ponytail-baseline.md).
+7. **Re-review one time, after all fixes.** Each extra re-review costs a full reviewer session.
+   - Fix every finding of the review first. Then send all the fixes to the same reviewer in one combined re-review.
+   - Do not start a re-review after each fix.
+   - Do not split one diff by topic between two reviewers of the same kind. For example, do not use one reviewer for UI and one for data.
+   - After the combined re-review, fix a low (P3) finding or a prose finding without a re-review. A prose finding is about a comment, a doc, or UI text.
+   - Run one more re-review only when the reply holds a finding in code of medium severity (P2) or higher.
+   - Medium or higher means critical, high, or medium. In `complete-code-review`, it means Critical or Important.
+   - In `complete-code-review`, the first fix delta is the combined re-review. Send the second fix delta only for a finding in code of medium severity or higher.
 
 ## How to Apply
 
-Sequence: finish the work, run the repo gate, dispatch the review, verify each finding, fix or reject with reasons, re-run the gate, then hand off for commit. Batch the review with other waiting work rather than idling on it.
+Do the steps in this sequence:
+
+1. Finish the work.
+2. Run the repo gate.
+3. Dispatch the review.
+4. Verify each finding. Fix it, or reject it with a reason.
+5. Run the repo gate again.
+6. Send one combined re-review.
+7. Hand off for commit.
+
+Batch the review with other waiting work rather than idling on it.
 
 Scope it: give the reviewer the diff, the intent behind it, and the list of decisions already made, so the session is spent hunting defects instead of reopening settled questions.
 
 ## Why
 
-The user wanted this rule because two review rounds each found a real defect that the author had missed on 2026-08-14. On 2026-11-18, the user extended it to changes outside a repo, after a separate review of the review-skill rework found a high defect in skill text. The user wanted rule 6 because reviews used about 40% of the Claude usage, on 2026-12-03.
+The user wanted this rule because two review rounds each found a real defect that the author had missed on 2026-08-14. On 2026-11-18, the user extended it to changes outside a repo, after a separate review of the review-skill rework found a high defect in skill text. The user wanted rule 6 because reviews used about 40% of the Claude usage, on 2026-12-03. The user wanted rule 7 because one change took six re-review agents and most of a Codex 5-hour window, on 2026-12-16.
 
 ## Related
 

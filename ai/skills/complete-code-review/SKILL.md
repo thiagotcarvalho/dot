@@ -96,7 +96,7 @@ the scope of `review-names-and-comments`, so its branch default does not apply.
       because a fix can add code that it must check. Use only the follow-up
       prompt and the `resume` command of each review skill, with
       `--run "$WORK/<reviewer>"` from the table, and the ponytail and security
-      follow-ups below. Do not run the capture block or the repeat step of a
+      follow-ups below. Do not run the capture block or the fix-delta step of a
       review skill. For a split diff, send delta 1 to a new adversarial
       reviewer with `start`, as Large Changes step 4 of the adversarial skill
       says. Use the run directory `$WORK/adversarial-fix`. Send delta 2 with
@@ -107,6 +107,11 @@ the scope of `review-names-and-comments`, so its branch default does not apply.
    A security reply of `No high-confidence vulnerabilities identified.` with no
    `VERIFY-` item has no open finding. A reviewer whose `resume` fails has
    stopped. Name it in its report line. Do not start a replacement reviewer.
+
+   The first fix delta is the combined re-review. Send the second fix delta only
+   when a reply reports a Critical or Important finding in code. A Minor
+   finding, a names finding, a ponytail cut, and a prose finding do not start
+   it. Fix those findings, and report them as not checked by a reviewer.
 
    The review ends when no reviewer reports an open finding, or when the fix
    delta is empty. The review also ends when the reviewers reply to the second

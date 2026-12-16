@@ -93,8 +93,10 @@ or changes, from the merge base with the default branch.
       in the report.
    3. Run the tests and the linters that cover the changed files.
 
-9. Send the fix delta to the same reviewer, and repeat until it reports no open
-   finding. Append one line to the follow-up prompt for each finding that you
+9. Send the fix delta to the same reviewer, one time, after all fixes. Fix the
+   findings of its reply without another fix delta, because a names finding is
+   a low finding and a comment finding is a prose finding. Append one line to the follow-up
+   prompt for each finding that you
    rejected, with the reason. A rejected finding is not open. The reviewer
    reports it again only when it shows that the reason is wrong.
 

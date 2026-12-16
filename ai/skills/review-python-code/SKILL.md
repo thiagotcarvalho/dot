@@ -81,8 +81,10 @@ With no paths and no diff, the scope is the working-tree diff from `HEAD`.
    a wrong finding with evidence. Fix the findings that hold, and run the repo
    checks (formatter, type checker, tests).
 
-8. Send the fix delta to the same reviewer, and repeat until it reports no open
-   finding. Append one line to the follow-up prompt for each finding that you
+8. Send the fix delta to the same reviewer, one time, after all fixes. After its
+   reply, fix a Minor finding without another fix delta. Send one more fix delta
+   only when the reply holds a Critical or Important finding. Append one line to the
+   follow-up prompt for each finding that you
    rejected, with the reason. A rejected finding is not open. The reviewer
    reports it again only when it shows that the reason is wrong.
 
